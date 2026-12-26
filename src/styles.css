@@ -161,3 +161,22 @@ body,.app,.scene{background:#101e2e;color:#f1f6fb}
 .office-agent:hover,.office-agent.selected{background:#29465e;border-color:#6c8ba5}
 .office-safe-note{background:#203449;border-color:#405b70;color:#bfd0de}
 @media(max-width:700px){.sidebar{background:#17283af2;border-color:#40566b}}
+
+/* Cinematic universe: controls remain outside the celestial viewport. */
+.scene>.scene-title,.universe-3d-legend{display:none}
+.universe-3d-hud{top:16px;left:16px;background:#040914ad;border-color:#8ba3c42e}
+.universe-3d-hud small{font-size:9px;color:#c1cadd}
+.scene-controls{z-index:10;top:16px;right:16px;flex-wrap:wrap;justify-content:flex-end;max-width:48%}
+.site-selector{z-index:9;top:98px;left:16px}
+.cosmic-tools{position:absolute;z-index:9;left:16px;bottom:64px;display:flex;align-items:center;gap:10px;color:#aabdd2;font-size:10px}
+.cosmic-tools button{border:1px solid #60768c75;background:#07111cce;color:#e1edf8;padding:8px 12px;border-radius:7px;cursor:pointer;font:600 11px system-ui}
+.cosmic-tools span{padding:6px 8px;background:#07111cbd;border-radius:6px}
+.cosmic-label{white-space:nowrap;display:block;color:#e8f3ff;font:500 11px system-ui;text-shadow:0 1px 3px #000,0 0 7px #000;background:#03070ba8;border:1px solid #8da3bc22;padding:3px 6px;border-radius:4px}
+.cosmic-label-manager{color:#ffe7bd;font-weight:700}
+.software-universe{touch-action:none;cursor:grab;outline:none}
+.software-universe:focus-visible{outline:1px solid #6599c9;outline-offset:-2px}
+.universe-back{bottom:106px;left:16px}
+.system-hud{top:102px;min-width:180px}
+.gpu-galaxy-link{bottom:65px;right:16px}
+.cosmic-fallback-notice{position:absolute;inset:0;display:grid;place-items:center;color:#afc5df}
+@media(max-width:700px){.universe-3d-hud{max-width:48%}.universe-3d-hud span{font-size:8px}.scene-controls{max-width:48%;gap:3px}.site-selector{top:105px}.system-hud{top:150px}.cosmic-tools{bottom:83px}.gpu-galaxy-link{bottom:83px;max-width:40%}.universe-back{bottom:125px}}

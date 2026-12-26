@@ -203,3 +203,11 @@ Use this section after future work and keep it current:
 - Gemini uses a 15-second timeout and one attempt per configured fallback model to avoid nested retries multiplying long waits. Complex replies still depend on GitHub Actions startup and Gemini response time.
 - The GitHub fine-grained token is held in React memory only; disconnect or page reload clears it. Do not persist it in localStorage/sessionStorage.
 - Treat these as source changes until the Pages build, Python tests, and live browser round trip are verified.
+
+
+### Cinematic universe renderer
+- WebGL uses GPU-driven animated stellar plasma and an accretion-disk shader, a correctly scaled 3D spiral galaxy, distant galaxies and orbital captain/planet movement.
+- Camera overview now fits the central galaxy; orbit, zoom, reset and captain-to-solar-system travel are interactive.
+- Browsers without a WebGL context use a Canvas 2D **software renderer that projects real 3D XYZ coordinates through a perspective camera**, including rotating stars, accretion disk, gas clouds, galaxy particles, clickable captains and orbiting team planets. The dashboard and Manager Chat remain available if graphics initialization fails.
+- Captain orbital periods are accelerated visual cycles (roughly 55–120 seconds), not task execution status or astronomical times.
+- No controller workflows, integrations, secrets or agent dispatch logic are changed. Manager Chat opens on demand so it does not cover the initial universe view.
