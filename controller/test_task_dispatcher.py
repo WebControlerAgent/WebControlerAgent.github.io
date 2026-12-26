@@ -17,7 +17,7 @@ def sample_task(**updates):
     task = {
         "task_id": "test-feature-001",
         "site": AUTHORIZED["id"],
-        "repository": "WebControlerAgent/WebControlerAgent.github.io",
+        "repository": AUTHORIZED["repository"],
         "parent_captain": "publisher",
         "task_type": "feature_or_visual_change",
         "objective": "Verify two-agent assignment",
@@ -52,6 +52,16 @@ class DispatchPairTests(unittest.TestCase):
         self.assertEqual(result["assignments"][0]["agent_id"], "bug-solver/patch-agent")
         self.assertEqual(result["assignments"][1]["agent_id"], "bug-solver/patch-reviewer")
         self.assertTrue(result["acceptance_gate"]["captain_must_approve"])
+
+    def test_rejects_repository_mismatch(self):
+        with self.assertRaises(DispatchError):
+            prepare_assignment(sample_task(repository="unapproved/repository"), ROUTING, SITES)
+
+    def test_profiles_match_independent_assignment(self):
+        assignment = prepare_assignment(sample_task(), ROUTING, SITES)
+        primary, checker = assignment["assignments"]
+        self.assertEqual(primary["training_profile"]["partner_id"], checker["agent_id"])
+        self.assertEqual(checker["training_profile"]["kind"], "independent_checker")
 
     def test_rejects_unknown_captain_pair(self):
         with self.assertRaises(DispatchError):

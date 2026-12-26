@@ -211,3 +211,13 @@ Use this section after future work and keep it current:
 - Browsers without a WebGL context use a Canvas 2D **software renderer that projects real 3D XYZ coordinates through a perspective camera**, including rotating stars, accretion disk, gas clouds, galaxy particles, clickable captains and orbiting team planets. The dashboard and Manager Chat remain available if graphics initialization fails.
 - Captain orbital periods are accelerated visual cycles (roughly 55–120 seconds), not task execution status or astronomical times.
 - No controller workflows, integrations, secrets or agent dispatch logic are changed. Manager Chat opens on demand so it does not cover the initial universe view.
+
+
+## Agent role training — 2026-12-27
+
+- Added `agents/agent_curriculum.json`: structured role-specific procedures, evidence expectations and independent-review partners for all 9 Captains and 90 child roles (45 pairs).
+- Added `controller/agent_training.py` to validate curriculum, provide trusted role prompts and expose Manager routing context.
+- Dispatcher now rejects site/repository mismatches and attaches the correct role-specific profile to both agents. A `role:<captain>/<primary-role>` task can prepare any registered pair, but **does not launch an adapter**.
+- The Manager receives the trusted routing curriculum; the Gemini proposal-only worker and independent reviewer receive distinct role instructions. The sandboxed mini-SWE-agent receives the repair worker profile. Proposal-only and approval policies are unchanged.
+- Offline validation: 9 Captains, 90 child roles, 45 pairs; 84 controller tests and 35 worker-contract tests passed. Mocked model calls verify distinct prompts and gate incomplete evidence. No API secret or model call was required.
+- **Status:** role-conditioning and offline contract drills are implemented; no model weights were trained and no new live agent is certified. Next verify one bounded real task per team using its authorized adapter, record actual evidence and only then enable that execution route. Do not label role registration as live worker execution.

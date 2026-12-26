@@ -9,6 +9,11 @@ import json
 from pathlib import Path
 from typing import Any
 
+try:
+    from .agent_training import TrainingError, role_pair
+except ImportError:
+    from agent_training import TrainingError, role_pair
+
 ROOT = Path(__file__).resolve().parent.parent
 ROUTING_PATH = ROOT / "agents" / "task_routing.json"
 SITES_PATH = ROOT / "controller" / "sites.json"
@@ -50,6 +55,14 @@ def _captain_and_pair(task: dict[str, Any], routing: dict[str, Any]) -> tuple[st
     task_type = str(task.get("task_type", "")).strip()
     preferred = ROLE_BY_TASK.get(task_type)
     pairs = captain.get("role_pairs", [])
+    # Explicit role routes prepare assignments for all registered teams, but do not launch adapters.
+    if task_type.startswith("role:"):
+        prefix = f"role:{captain_id}/"
+        role = task_type[len(prefix):] if task_type.startswith(prefix) else ""
+        match = next((p for p in pairs if p.get("primary") == role), None)
+        if not match:
+            raise DispatchError("Explicit role route is not a registered primary role of the selected Captain")
+        preferred = (match["primary"], match["checker"])
     pair = next((p for p in pairs if preferred and p.get("primary") == preferred[0] and p.get("checker") == preferred[1]), None)
     if pair is None:
         # For team-specific operations, choose the first declared pair. A caller
@@ -83,6 +96,9 @@ def prepare_assignment(task: dict[str, Any], routing: dict[str, Any], sites: dic
     if len(authorized_sites) != 1:
         raise DispatchError(f"Site {task['site']!r} is not uniquely enabled and authorized")
 
+    if authorized_sites[0].get("repository") != task["repository"]:
+        raise DispatchError("Repository does not match the enabled authorized site")
+
     captain_id, pair = _captain_and_pair(task, routing)
     captain = routing["captains"][captain_id]
     children = set(captain.get("children", []))
@@ -110,6 +126,11 @@ def prepare_assignment(task: dict[str, Any], routing: dict[str, Any], sites: dic
     if unresolved:
         raise DispatchError("Unmet dependencies: " + ", ".join(map(str, unresolved)))
 
+    try:
+        worker_profile, checker_profile = role_pair(captain_id, pair["primary"], pair["checker"])
+    except (TrainingError, OSError, ValueError) as exc:
+        raise DispatchError(f"Role training unavailable: {exc}") from None
+
     return {
         "task_id": str(task["task_id"]),
         "site": task["site"],
@@ -124,12 +145,14 @@ def prepare_assignment(task: dict[str, Any], routing: dict[str, Any], sites: dic
                 "agent_id": expected_primary,
                 "role": "primary_worker",
                 "access": "approved_task_scope",
+                "training_profile": worker_profile,
                 "must_return": ["summary", "evidence", "artifacts", "changed_files", "next_action"],
             },
             {
                 "agent_id": expected_checker,
                 "role": "independent_checker",
                 "access": "read_only_review_of_task_scope",
+                "training_profile": checker_profile,
                 "must_return": ["independent_summary", "independent_evidence", "findings", "next_action"],
             },
         ],

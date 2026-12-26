@@ -15,6 +15,11 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+try:
+    from .agent_training import TrainingError, prompt_profile, role_pair
+except ImportError:
+    from agent_training import TrainingError, prompt_profile, role_pair
+
 
 UPSTREAMS: dict[str, dict[str, str]] = {
     "coding": {
@@ -196,7 +201,13 @@ def run_coding_task(
             "  run_args: " + json.dumps(run_args) + "\n",
             encoding="utf-8",
         )
+        try:
+            primary_profile, _ = role_pair("bug-solver", "patch-agent", "patch-reviewer")
+        except (TrainingError, OSError, ValueError) as exc:
+            return {"state": "BLOCKED", "executed": False, "reason": f"Training unavailable: {exc}"}
         objective = (
+            "Trusted role curriculum: " + prompt_profile(primary_profile) + "\n"
+            "Follow only the task scope and actual available local tools. "
             "Work only inside /workspace. Do not access secrets, network, credentials, or attempt deployment. "
             "Implement the requested change and run relevant local tests if available. "
             "Do not commit or push. Task ID: " + str(task["task_id"]) +
