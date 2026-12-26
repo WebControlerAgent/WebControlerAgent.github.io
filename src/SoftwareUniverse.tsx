@@ -1,5 +1,6 @@
 import React,{useEffect,useRef} from "react";
 import * as THREE from "three";
+import {makeSkyAtlas} from "./SkyAtlas";
 
 type Captain={id:string;name:string;color:string;accent:string};
 type Props={captains:Captain[];teams:Record<string,string[]>;selected:string|null;system:string|null;planet:string|null;onEnter:(id:string)=>void;onManager:()=>void;onPlanet:(id:string)=>void;reset:number};
@@ -43,12 +44,13 @@ export default function SoftwareUniverse(props:Props){
  const canvas=useRef<HTMLCanvasElement>(null),current=useRef(props);current.current=props;
  useEffect(()=>{
   const el=canvas.current;if(!el)return;const ctx=el.getContext("2d",{alpha:false});if(!ctx)return;
+  const atlas=makeSkyAtlas();
   const rand=rng(73), reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const palette=["#6850ec","#295da9","#bd487b","#cf743e","#299bba"];
   const clouds=palette.map((c,i)=>nebula(31+i*5,c,["#c49cf8","#82d7ff","#f6a8d2","#ffcf88","#90dedf"][i]));
   const surface=props.captains.map((c,i)=>makeStarSurface(c.color,c.accent,i+13));
   const planets=["#aab6c5","#d1a981","#65acc7","#b77967","#9f9b8c"].map((c,i)=>planetTexture(i+12,c));
-  const space=Array.from({length:1600},()=>{const z=rand()*2-1,a=rand()*TAU,r=160+rand()*140,k=Math.sqrt(1-z*z);return {v:new THREE.Vector3(Math.cos(a)*k*r,z*r,Math.sin(a)*k*r),s:.25+Math.pow(rand(),4)*1.7,b:.18+rand()*.64}});
+  const space=Array.from({length:3400},()=>{const z=rand()*2-1,a=rand()*TAU,r=160+rand()*140,k=Math.sqrt(1-z*z);return {v:new THREE.Vector3(Math.cos(a)*k*r,z*r,Math.sin(a)*k*r),s:.35+Math.pow(rand(),4)*1.8,b:.27+rand()*.68}});
   const galaxy=Array.from({length:6500},(_,i)=>{const r=1+Math.pow(rand(),.72)*34,arm=i%4,a=arm*TAU/4+1.68*Math.log(r)+(rand()-.5)*(.26+1/r);return {v:new THREE.Vector3(Math.cos(a)*r,(rand()-.5)*(1+r*.045),Math.sin(a)*r),color:i%9===0?"#ffd6a4":i%4===0?"#d1a4ff":i%3===0?"#80b9ff":"#dbeaff",size:.3+Math.pow(rand(),5)*1.6,alpha:.18+rand()*.56}});
   const gas=Array.from({length:56},(_,i)=>{const r=3+rand()*32,a=(i%4)*TAU/4+1.68*Math.log(r)+(rand()-.5)*.28;return {v:new THREE.Vector3(Math.cos(a)*r,(rand()-.5)*2.8,Math.sin(a)*r),size:5+rand()*9,rot:a,tex:clouds[i%clouds.length]}});
   const satellites=Array.from({length:12},(_,i)=>{const r=48+i*5,a=i*2.399;const tex=texture(256,(x,y)=>{const radius=Math.hypot(x,y),angle=Math.atan2(y,x),n=fbm(x*8,y*8,82+i);const spiral=Math.pow(.5+.5*Math.cos(angle*3-radius*11+n*2),5),glow=Math.exp(-radius*9),arm=spiral*Math.exp(-radius*2)*Math.max(0,1-radius)*(.35+n*.85);const c=rgb(palette[i%palette.length]);return [clamp(c[0]*.7+glow*240,0,255),clamp(c[1]*.8+glow*230,0,255),clamp(c[2]+glow*210,0,255),clamp((glow*.97+arm*.86)*255,0,255)]});return {v:new THREE.Vector3(Math.cos(a)*r,Math.sin(i*1.7)*18,Math.sin(a)*r),tex,size:8+i*.53,angle:a,name:["Andromeda Reach","Cygnus Veil","Orion Drift","Lyra Spiral","Phoenix Arc","Draco Halo","Vela Cloud","Perseus Wake","Aquila Bloom","Carina Expanse","Aurora Ring","Sculptor Reach"][i]}});
@@ -79,7 +81,17 @@ export default function SoftwareUniverse(props:Props){
    const cfg=current.current, t=reduced?0:ms/1000,system=cfg.system;
    if(oldSystem!==system||oldReset!==cfg.reset){oldSystem=system;oldReset=cfg.reset;desiredDist=system?22:Math.max(67,53/camera.aspect);desiredTarget.set(0,0,0);az=.62;elv=.66}
    dist+=(desiredDist-dist)*.12;target.lerp(desiredTarget,.1);camera.position.set(Math.sin(az)*Math.cos(elv)*dist,Math.sin(elv)*dist,Math.cos(az)*Math.cos(elv)*dist).add(target);camera.lookAt(target);camera.updateMatrixWorld();
-   ctx.fillStyle="#02040b";ctx.fillRect(0,0,w,h);hits=[];
+   ctx.fillStyle="#02040b";ctx.fillRect(0,0,w,h);
+   // Sample a wrapped spherical panorama as the camera turns; foreground particles retain parallax.
+   const fovX=2*Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect);
+   const sw=atlas.width*fovX/TAU,sh=atlas.height*camera.fov/180;
+   const lon=((az+Math.PI)%TAU+TAU)%TAU;
+   let sx=((lon/TAU*atlas.width-sw/2)%atlas.width+atlas.width)%atlas.width;
+   const sy=clamp((.5+elv/Math.PI)*atlas.height-sh/2,0,atlas.height-sh);
+   const first=Math.min(sw,atlas.width-sx),dw=w*first/sw;
+   ctx.drawImage(atlas,sx,sy,first,sh,0,0,dw,h);
+   if(first<sw)ctx.drawImage(atlas,0,sy,sw-first,sh,dw,0,w-dw,h);
+   hits=[];
    for(const s of space){const q=p(s.v);if(!q||!visible(q))continue;ctx.globalAlpha=s.b;ctx.fillStyle="#d8e9ff";ctx.fillRect(q.x,q.y,s.s,s.s)}ctx.globalAlpha=1;
    ctx.globalCompositeOperation="screen";
    if(!system)for(const g of satellites){const q=p(g.v);if(!q||!visible(q,70))continue;const sz=clamp(q.k*g.size,6,260);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(g.angle*.6+t*.012);ctx.globalAlpha=.9;ctx.drawImage(g.tex,-sz/2,-sz*.32,sz,sz*.64);ctx.restore();ctx.globalAlpha=1;hits.push({x:q.x,y:q.y,r:Math.max(12,sz*.37),name:g.name,action:()=>{desiredTarget.copy(g.v);desiredDist=15}})}
@@ -96,7 +108,7 @@ export default function SoftwareUniverse(props:Props){
     const objects=cfg.captains.map((c,i)=>{const r=9.6+i*2.64,a=i*TAU/cfg.captains.length+t*TAU/(55+i*8),q=p(new THREE.Vector3(Math.cos(a)*r,Math.sin(a+i)*(.65+i*.13),Math.sin(a)*r));return {c,i,q}}).filter(o=>o.q).sort((a,b)=>b.q!.depth-a.q!.depth);
     const center=p(origin);let drawn=false;for(const o of objects){const q=o.q!;if(!drawn&&center&&q.depth<center.depth){hole(t);drawn=true}if(!visible(q,70))continue;const r=star(q,1.43,o.c,o.i,t,cfg.selected===o.c.id);label(o.c.name,q.x,q.y+r+13,cfg.selected===o.c.id);hits.push({x:q.x,y:q.y,r:Math.max(18,r*1.45),name:o.c.name,action:()=>current.current.onEnter(o.c.id)})}if(!drawn)hole(t);
    }
-   const vignette=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.22,w/2,h/2,Math.max(w,h)*.67);vignette.addColorStop(0,"#00000000");vignette.addColorStop(1,"#00000086");ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
+   const vignette=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.22,w/2,h/2,Math.max(w,h)*.67);vignette.addColorStop(0,"#00000000");vignette.addColorStop(1,"#00000046");ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
   };
   const tick=(ms:number)=>{raf=requestAnimationFrame(tick);if(ms-prev<30)return;prev=ms;frame(ms)};
   const down=(e:PointerEvent)=>{drag={x:e.clientX,y:e.clientY,total:0};el.setPointerCapture(e.pointerId);el.style.cursor="grabbing"};

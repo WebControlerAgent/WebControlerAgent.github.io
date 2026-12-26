@@ -5,6 +5,7 @@ import * as THREE from "three";
 import {createRoot} from "react-dom/client";
 import "./styles.css";
 import SoftwareUniverse from "./SoftwareUniverse";
+import {makeSkyAtlas} from "./SkyAtlas";
 import {managerReply} from "./chat/managerChat";
 import {verifyGitHubToken,createManagerRequest,readManagerComments} from "./chat/githubDeviceFlow";
 // Remove the legacy persisted token from older builds; new builds never save it.
@@ -487,6 +488,13 @@ function OrbitCameraRig({system,focus,reset,controlsRef,onDone}:{system:string|n
  useFrame((_,delta)=>{if(!active.current)return;const c=controlsRef.current;if(!c)return;const k=1-Math.exp(-delta*6);camera.position.lerp(destination.current,k);c.target.lerp(target.current,k);c.update();if(camera.position.distanceTo(destination.current)<.18&&c.target.distanceTo(target.current)<.18){active.current=false;onDone()}});
  return null;
 }
+function LuminousSky(){
+ const dome=useRef<THREE.Mesh>(null!);
+ const atlas=useMemo(()=>{const t=new THREE.CanvasTexture(makeSkyAtlas());t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;return t},[]);
+ useEffect(()=>()=>atlas.dispose(),[atlas]);
+ useFrame(({camera})=>{if(dome.current)dome.current.position.copy(camera.position)});
+ return <mesh ref={dome} renderOrder={-1000} frustumCulled={false}><sphereGeometry args={[700,48,32]}/><meshBasicMaterial map={atlas} side={THREE.BackSide} depthWrite={false} depthTest={false} toneMapped={false}/></mesh>
+}
 function Universe3D({selected,setSelected}:{selected:string|null;setSelected:(id:string|null)=>void}){
  const [system,setSystem]=useState<string|null>(null);
  const [reset,setReset]=useState(0);
@@ -504,7 +512,7 @@ function Universe3D({selected,setSelected}:{selected:string|null;setSelected:(id
  useEffect(()=>{const overview=()=>{setPlanet(null);setFocusedGalaxy(null);setSystem(null);setTraveling(true);setReset(n=>n+1)};window.addEventListener("aiwcu-overview",overview);return()=>window.removeEventListener("aiwcu-overview",overview)},[]);
  return <div className="universe-canvas-wrap">
   {gpu?<GalaxyRenderBoundary onFailure={()=>setGpu(false)}><Canvas camera={{position:[28,42,50],fov:48,near:.1,far:2000}} dpr={[1,1.5]} gl={{antialias:true}} fallback={<div className="cosmic-fallback-notice">Preparing compatible renderer…</div>} onCreated={({gl})=>{gl.domElement.addEventListener("webglcontextlost",()=>setGpu(false),{once:true})}}>
-   <color attach="background" args={["#02040b"]}/><ambientLight intensity={.42}/><directionalLight position={[6,10,4]} intensity={.7}/><Stars radius={220} depth={140} count={7000} factor={2.2} saturation={.2} fade speed={.18}/>
+   <color attach="background" args={["#02040b"]}/><ambientLight intensity={.42}/><directionalLight position={[6,10,4]} intensity={.7}/><LuminousSky/><Stars radius={220} depth={140} count={9500} factor={2.7} saturation={.25} fade speed={.18}/>
    {!system&&<><GalaxySystem/><SatelliteGalaxies onSelect={focusGalaxy}/></>}
    <OrbitCameraRig system={system} focus={focusedGalaxy} reset={reset} controlsRef={controlsRef} onDone={travelDone}/>
    {!system?<><BlackHole onSelect={()=>setSelected("manager")}/>{CAPTAIN_STARS.map((x,i)=><CaptainSun key={x.id} item={x} index={i} selected={selected===x.id} onSelect={()=>enter(x.id)}/>)}</>:<SolarSystem captain={captain!} onPlanet={setPlanet}/>} 
