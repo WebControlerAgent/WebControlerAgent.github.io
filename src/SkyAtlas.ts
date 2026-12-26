@@ -35,14 +35,6 @@ export function makeSkyAtlas(){
   }
  }
  ctx.putImageData(im,0,0);
- // A star field of varied temperatures, magnitudes and sizes; no repeated grid.
- let seed=735137;const rand=()=>{seed=Math.imul(seed,1664525)+1013904223|0;return (seed>>>0)/4294967296};
- const colors=["#c9ddff","#e5edff","#fff5d0","#f4c7e1","#a7d8ff"];
- for(let i=0;i<11500;i++){
-  const x=rand()*w,y=rand()*h,mag=Math.pow(rand(),6),r=.27+mag*1.35,c=colors[Math.floor(rand()*colors.length)];
-  ctx.globalAlpha=.24+rand()*.65;ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
-  if(mag>.90){ctx.globalAlpha=.38;ctx.shadowColor=c;ctx.shadowBlur=4;ctx.beginPath();ctx.arc(x,y,r*.65,0,TAU);ctx.fill();ctx.shadowBlur=0}
- }
- ctx.globalAlpha=1;
+ // Stars are drawn from world-space positions by each renderer, not baked into a low-resolution panorama.
  return canvas;
 }
