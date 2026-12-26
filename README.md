@@ -221,3 +221,10 @@ Use this section after future work and keep it current:
 - The Manager receives the trusted routing curriculum; the Gemini proposal-only worker and independent reviewer receive distinct role instructions. The sandboxed mini-SWE-agent receives the repair worker profile. Proposal-only and approval policies are unchanged.
 - Offline validation: 9 Captains, 90 child roles, 45 pairs; 84 controller tests and 35 worker-contract tests passed. Mocked model calls verify distinct prompts and gate incomplete evidence. No API secret or model call was required.
 - **Status:** role-conditioning and offline contract drills are implemented; no model weights were trained and no new live agent is certified. Next verify one bounded real task per team using its authorized adapter, record actual evidence and only then enable that execution route. Do not label role registration as live worker execution.
+
+### Company project qualification
+- Owner-only Manager Chat command `/project-audit` starts a real read-only GitHub Actions run for the selected authorized site. The same workflow can be started manually by the repository owner.
+- Repository reachability plus branch/commit verification, SEO primary/checker and repeated QA health checks produce a combined JSON artifact and chat report.
+- Any failed, inconsistent or missing evidence blocks the review gate. A passing report is **ready for Captain review**, not a finished project, release approval, or permission to merge.
+- SEO uses different checker code; QA still repeats the same implementation. This is a bounded qualification, not independent implementation for every team or certification of all 99 roles.
+- Local verification: 92 controller tests plus 35 worker-contract tests (including real local HTTP fixture for SEO/QA), production frontend build passed. GitHub Actions and live owner chat round trip require verification.

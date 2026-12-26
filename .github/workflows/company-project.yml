@@ -1,0 +1,61 @@
+name: Company project audit (read only)
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      site_id:
+        description: Authorized site ID
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: company-project-audit
+  cancel-in-progress: false
+jobs:
+  project-audit:
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.actor == 'WebControlerAgent') || (github.event_name == 'issues' && startsWith(github.event.issue.title, '[Project Audit]') && (github.event.issue.user.login == 'WebControlerAgent' || github.event.issue.author_association == 'OWNER')) }}
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Execute repository, SEO and QA evidence gates
+        id: audit
+        continue-on-error: true
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          SITE_ID: ${{ inputs.site_id }}
+        run: |
+          python -m controller.company_project --site "$SITE_ID" --project "project-$GITHUB_RUN_ID" --output artifacts/project-audit/report.json --comment /tmp/project-audit.md
+      - name: Publish project evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: company-project-audit
+          path: artifacts/project-audit/report.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Return evidence to Manager chat
+        if: always() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ ! -f /tmp/project-audit.md ]; then
+            printf '**Project Audit Result**\n\nBLOCKED: No project evidence produced. No completion or release approved.\n' > /tmp/project-audit.md
+          fi
+          gh issue comment "$ISSUE_NUMBER" --body-file /tmp/project-audit.md
+          gh issue close "$ISSUE_NUMBER"
+      - name: Enforce evidence gate
+        if: always()
+        run: |
+          test "${{ steps.audit.outcome }}" = success
