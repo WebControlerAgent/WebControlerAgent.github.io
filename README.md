@@ -211,3 +211,5 @@ Use this section after future work and keep it current:
 - Browsers without a WebGL context use a Canvas 2D **software renderer that projects real 3D XYZ coordinates through a perspective camera**, including rotating stars, accretion disk, gas clouds, galaxy particles, clickable captains and orbiting team planets. The dashboard and Manager Chat remain available if graphics initialization fails.
 - Captain orbital periods are accelerated visual cycles (roughly 55–120 seconds), not task execution status or astronomical times.
 - No controller workflows, integrations, secrets or agent dispatch logic are changed. Manager Chat opens on demand so it does not cover the initial universe view.
+
+- Graphics refinement: shared continuous turbulent accretion texture (eliminates segmented/checkered rings), approximate lensed rim, high-contrast stellar surface granulation, luminous solar prominence filaments, natural stellar temperatures and crisp world-space star particles. The procedural sky atlas contains only gas; sharp stars render separately for both modes.

@@ -4,7 +4,7 @@ import {OrbitControls,Stars,Html} from "@react-three/drei";
 import * as THREE from "three";
 import {createRoot} from "react-dom/client";
 import "./styles.css";
-import SoftwareUniverse from "./SoftwareUniverse";
+import SoftwareUniverse,{makeAccretionTexture} from "./SoftwareUniverse";
 import {makeSkyAtlas} from "./SkyAtlas";
 import {managerReply} from "./chat/managerChat";
 import {verifyGitHubToken,createManagerRequest,readManagerComments} from "./chat/githubDeviceFlow";
@@ -40,15 +40,15 @@ function localQuickReply(input:string):string|null{
 
 
 const CAPTAIN_STARS=[
-{id:"bug-solver",name:"Repair",color:"#ffb36b",accent:"#ffd9a0"},
-{id:"manager",name:"Operations",color:"#fff1a8",accent:"#fff8d0"},
-{id:"researcher",name:"Research",color:"#9fd8ff",accent:"#d8f1ff"},
-{id:"image-agent",name:"Media",color:"#caa7ff",accent:"#eadcff"},
-{id:"bug-hunter",name:"Diagnostics",color:"#ff9b73",accent:"#ffd0bf"},
-{id:"seo-agent",name:"SEO",color:"#7de3d1",accent:"#c9fff4"},
-{id:"idea-builder",name:"Innovation",color:"#ffe27a",accent:"#fff4bd"},
-{id:"publisher",name:"Publishing",color:"#8fc7ff",accent:"#d9edff"},
-{id:"qa",name:"Quality",color:"#a5f0b6",accent:"#ddffe5"}
+{id:"bug-solver",name:"Repair",color:"#ef6d20",accent:"#ffe2a0"},
+{id:"manager",name:"Operations",color:"#ffbf35",accent:"#fff1a3"},
+{id:"researcher",name:"Research",color:"#3172e9",accent:"#c7efff"},
+{id:"image-agent",name:"Media",color:"#649cde",accent:"#deefff"},
+{id:"bug-hunter",name:"Diagnostics",color:"#e84627",accent:"#ffb28c"},
+{id:"seo-agent",name:"SEO",color:"#2696e0",accent:"#a6e9ff"},
+{id:"idea-builder",name:"Innovation",color:"#edac20",accent:"#fff3bc"},
+{id:"publisher",name:"Publishing",color:"#397bfa",accent:"#d2e1ff"},
+{id:"qa",name:"Quality",color:"#ee9132",accent:"#ffe1b5"}
 ];
 const CAPTAIN_ORBITS=[
  {radius:10.8,arm:0,offset:-.06,height:.24*2,speed:.95},
@@ -82,15 +82,15 @@ const PLANET_DATA=[
  {color:"#8c8a82",accent:"#d2d0c7",size:.48,rough:.9,ring:false}
 ];
 const STAR_PALETTE=[
- {color:"#ff6b32",accent:"#ffc078"},
- {color:"#ffd24a",accent:"#fff2ad"},
- {color:"#3baeff",accent:"#b9eaff"},
- {color:"#a879ff",accent:"#e1caff"},
- {color:"#ff424f",accent:"#ffb0a8"},
- {color:"#38e2d2",accent:"#b6fff7"},
- {color:"#ffe45c",accent:"#fff8c4"},
- {color:"#8a70ff",accent:"#d3c7ff"},
- {color:"#82ed62",accent:"#d7ffb8"}
+ {color:"#ef6d20",accent:"#ffe2a0"},
+ {color:"#ffbf35",accent:"#fff1a3"},
+ {color:"#3172e9",accent:"#c7efff"},
+ {color:"#649cde",accent:"#deefff"},
+ {color:"#e84627",accent:"#ffb28c"},
+ {color:"#2696e0",accent:"#a6e9ff"},
+ {color:"#edac20",accent:"#fff3bc"},
+ {color:"#397bfa",accent:"#d2e1ff"},
+ {color:"#ee9132",accent:"#ffe1b5"}
 ];
 const stellarVertex = `
 varying vec3 vSurface;
@@ -119,10 +119,10 @@ void main(){
  float f=fbm(p+fbm(p*.9+uTime*.03)*2.7);
  float gran=noise3(p*17.+uTime*.13);
  float fil=pow(.5+.5*sin(f*34.+noise3(p*5.)*5.),3.);
- float hot=clamp(f*1.1+gran*.23+fil*.18,0.,1.);
- float limb=.70+.3*max(0.,dot(normalize(vNormalView),normalize(vEye)));
- vec3 col=mix(uColor*.36,uAccent*1.4,smoothstep(.16,.82,hot))*limb;
- col+=vec3(.32,.26,.18)*pow(hot,5.);
+ float hot=clamp(f*.88+gran*.27+fil*.22-.06,0.,1.);
+ float limb=.43+.57*pow(max(0.,dot(normalize(vNormalView),normalize(vEye))),.43);
+ vec3 col=mix(uColor*.22,uAccent*1.13,smoothstep(.17,.87,hot))*limb;
+ col+=vec3(.44,.30,.16)*pow(hot,6.);
  gl_FragColor=vec4(col,1.);
 }`;
 function StellarSurface({color,accent}:{color:string;accent:string}){
@@ -162,9 +162,9 @@ function StarGlow({color,accent,scale=1}:{color:string;accent:string;scale?:numb
  },[accent]);
  useEffect(()=>()=>{flameTexture.dispose();flareTexture.dispose()},[flameTexture,flareTexture]);
  useFrame(({clock},delta)=>{ref.current.rotation.y+=delta*.12;ref.current.rotation.z+=delta*.035;const t=clock.elapsedTime;
-  if(flame.current){const p=1+Math.sin(t*2.2)*.045;flame.current.scale.set(2.15*p,2.45/p,1);flame.current.material.opacity=.23+Math.sin(t*2.2)*.045;}
-  if(flare.current){const p=1+Math.sin(t*1.8)*.025;flare.current.scale.set(2.55*p,2.55*p,1);flare.current.material.opacity=.17+Math.sin(t*1.8)*.025;}
-  if(streak.current){const p=1+Math.sin(t*1.4+.7)*.02;streak.current.scale.set(3.3*p,.48/p,1);streak.current.material.opacity=.06+Math.sin(t*1.4+.7)*.02;}
+  if(flame.current){const p=1+Math.sin(t*2.2)*.045;flame.current.scale.set(2.15*p,2.45/p,1);flame.current.material.opacity=.20+Math.sin(t*2.2)*.035;}
+  if(flare.current){const p=1+Math.sin(t*1.8)*.025;flare.current.scale.set(2.55*p,2.55*p,1);flare.current.material.opacity=.11+Math.sin(t*1.8)*.02;}
+  if(streak.current){const p=1+Math.sin(t*1.4+.7)*.02;streak.current.scale.set(3.3*p,.48/p,1);streak.current.material.opacity=.025+Math.sin(t*1.4+.7)*.01;}
  });
  return <group ref={ref} scale={scale}>
   <sprite ref={flame} scale={[2.15,2.45,1]} renderOrder={4}><spriteMaterial map={flameTexture} color="#ffffff" transparent opacity={.42} blending={THREE.AdditiveBlending} depthWrite={false} depthTest={false} toneMapped={false}/></sprite>
@@ -190,27 +190,15 @@ function CaptainSun({item,index,onSelect,selected}:{item:any;index:number;onSele
  </group>;
 }
 function BlackHole({onSelect}:{onSelect:()=>void}){
- const uniforms=useMemo(()=>({uTime:{value:0}}),[]);
- useFrame(({clock})=>{uniforms.uTime.value=clock.elapsedTime});
- const diskFragment=`
- varying vec2 vUv;uniform float uTime;
- float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
- float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
- void main(){
- vec2 p=vUv*2.-1.;float r=length(p),a=atan(p.y,p.x);
- float mask=smoothstep(.39,.43,r)*(1.-smoothstep(.70,.98,r));
- float flow=n(vec2(r*54.,a*8.-uTime*(.7+1.3/(r+.1))))*.6+n(vec2(r*137.,a*21.-uTime))*.4;
- float streak=.5+.5*sin(r*210.+flow*5.+a*3.);
- float energy=mask*(.23+flow*.77)*(.38+.62*streak)*(1.25-r);
- vec3 col=mix(vec3(1.,.21,.02),vec3(1.7,1.2,.55),1.-smoothstep(.42,.78,r));
- gl_FragColor=vec4(col,energy*1.45);
- }`;
+ const disk=useRef<THREE.Mesh>(null!);
+ const texture=useMemo(()=>{const tex=new THREE.CanvasTexture(makeAccretionTexture());tex.colorSpace=THREE.SRGBColorSpace;return tex},[]);
+ useEffect(()=>()=>texture.dispose(),[texture]);
+ useFrame((_,delta)=>{if(disk.current)disk.current.rotateZ(delta*.23)});
  return <group scale={2.6} onClick={e=>{e.stopPropagation();onSelect()}}>
-  <mesh><sphereGeometry args={[1.02,64,64]}/><meshBasicMaterial color="#010105"/></mesh>
-  <mesh rotation={[-Math.PI/2,0,0]}><planeGeometry args={[5.4,5.4]}/><shaderMaterial uniforms={uniforms} vertexShader={`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`} fragmentShader={diskFragment} transparent depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} toneMapped={false}/></mesh>
-  <mesh rotation={[Math.PI/2,0,0]}><torusGeometry args={[1.15,.025,10,128]}/><meshBasicMaterial color="#ffd6a0" transparent opacity={.9} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false}/></mesh>
-  <mesh><sphereGeometry args={[1.045,64,64]}/><shaderMaterial vertexShader={stellarVertex} fragmentShader={`varying vec3 vNormalView;varying vec3 vEye;void main(){float rim=pow(1.-abs(dot(normalize(vNormalView),normalize(vEye))),9.);gl_FragColor=vec4(1.,.50,.17,rim*.9);}`} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false}/></mesh>
-  <Html position={[0,1.6,0]} center sprite style={{pointerEvents:"none"}}><span className="cosmic-label cosmic-label-manager">MANAGER • BLACK HOLE</span></Html>
+  <mesh><sphereGeometry args={[.88,64,64]}/><meshBasicMaterial color="#010105"/></mesh>
+  <mesh ref={disk} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[5.1,5.1]}/><meshBasicMaterial map={texture} transparent depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} toneMapped={false}/></mesh>
+  <mesh><sphereGeometry args={[.925,64,64]}/><shaderMaterial vertexShader={stellarVertex} fragmentShader={`varying vec3 vNormalView;varying vec3 vEye;void main(){float rim=pow(1.-abs(dot(normalize(vNormalView),normalize(vEye))),14.);gl_FragColor=vec4(1.,.53,.19,rim*.7);}`} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false}/></mesh>
+  <Html position={[0,1.35,0]} center sprite style={{pointerEvents:"none"}}><span className="cosmic-label cosmic-label-manager">MANAGER • BLACK HOLE</span></Html>
  </group>;
 }
 function Planet({index,onClick}:{index:number;onClick:()=>void}){
@@ -350,7 +338,7 @@ function GalaxyNebula(){
 function SpiralGalaxy(){
  const ref=useRef<THREE.Points>(null!);const cloud=useRef<THREE.Points>(null!);
  const geometry=useMemo(()=>{
-  const n=28000,p=new Float32Array(n*3),colours=new Float32Array(n*3);
+  const n=46000,p=new Float32Array(n*3),colours=new Float32Array(n*3);
   const palette=["#347fe8","#64c9ff","#ff75c9","#a96bff","#d9b9ff","#f6d8ff","#ffd5a0"].map(v=>new THREE.Color(v));
   for(let i=0;i<n;i++){
    const arm=i%4,r=.42+Math.pow(Math.random(),.76)*15.2,theta=arm*(Math.PI/2)+2.05*Math.log(r/1.2);
@@ -363,7 +351,7 @@ function SpiralGalaxy(){
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(p,3));g.setAttribute("color",new THREE.BufferAttribute(colours,3));return g;
  },[]);
  const cloudGeometry=useMemo(()=>{
-  const n=20000,p=new Float32Array(n*3),colours=new Float32Array(n*3);
+  const n=26000,p=new Float32Array(n*3),colours=new Float32Array(n*3);
   const palette=["#e96ac7","#9461e9","#4ca9f0","#55d9e8","#d7a9f0","#e5a6cf"].map(v=>new THREE.Color(v));
   for(let i=0;i<n;i++){
    const arm=i%4,r=1.65+Math.pow(Math.random(),.9)*13.8,theta=arm*(Math.PI/2)+2.05*Math.log(r/1.2),a=theta+(Math.random()-.5)*(.2+.5/r);
@@ -375,8 +363,8 @@ function SpiralGalaxy(){
  },[]);
  useEffect(()=>()=>{geometry.dispose();cloudGeometry.dispose()},[geometry,cloudGeometry]);
  return <group>
-  <points ref={cloud} geometry={cloudGeometry}><pointsMaterial size={.24} vertexColors transparent opacity={.68} sizeAttenuation depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false}/></points>
-  <points ref={ref} geometry={geometry}><pointsMaterial size={.082} vertexColors transparent opacity={.94} sizeAttenuation depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false}/></points>
+  <points ref={cloud} geometry={cloudGeometry}><pointsMaterial size={.16} vertexColors transparent opacity={.68} sizeAttenuation depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false}/></points>
+  <points ref={ref} geometry={geometry}><pointsMaterial size={.057} vertexColors transparent opacity={.94} sizeAttenuation depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false}/></points>
  </group>;
 }
 function GalaxySystem(){
@@ -512,7 +500,7 @@ function Universe3D({selected,setSelected}:{selected:string|null;setSelected:(id
  useEffect(()=>{const overview=()=>{setPlanet(null);setFocusedGalaxy(null);setSystem(null);setTraveling(true);setReset(n=>n+1)};window.addEventListener("aiwcu-overview",overview);return()=>window.removeEventListener("aiwcu-overview",overview)},[]);
  return <div className="universe-canvas-wrap">
   {gpu?<GalaxyRenderBoundary onFailure={()=>setGpu(false)}><Canvas camera={{position:[28,42,50],fov:48,near:.1,far:2000}} dpr={[1,1.5]} gl={{antialias:true}} fallback={<div className="cosmic-fallback-notice">Preparing compatible renderer…</div>} onCreated={({gl})=>{gl.domElement.addEventListener("webglcontextlost",()=>setGpu(false),{once:true})}}>
-   <color attach="background" args={["#02040b"]}/><ambientLight intensity={.42}/><directionalLight position={[6,10,4]} intensity={.7}/><LuminousSky/><Stars radius={220} depth={140} count={9500} factor={2.7} saturation={.25} fade speed={.18}/>
+   <color attach="background" args={["#02040b"]}/><ambientLight intensity={.42}/><directionalLight position={[6,10,4]} intensity={.7}/><LuminousSky/><Stars radius={220} depth={140} count={18000} factor={1.8} saturation={.25} fade speed={.18}/>
    {!system&&<><GalaxySystem/><SatelliteGalaxies onSelect={focusGalaxy}/></>}
    <OrbitCameraRig system={system} focus={focusedGalaxy} reset={reset} controlsRef={controlsRef} onDone={travelDone}/>
    {!system?<><BlackHole onSelect={()=>setSelected("manager")}/>{CAPTAIN_STARS.map((x,i)=><CaptainSun key={x.id} item={x} index={i} selected={selected===x.id} onSelect={()=>enter(x.id)}/>)}</>:<SolarSystem captain={captain!} onPlanet={setPlanet}/>} 
