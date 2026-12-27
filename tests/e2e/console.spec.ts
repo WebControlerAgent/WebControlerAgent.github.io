@@ -19,16 +19,18 @@ test("console boot overlay exposes its branded shell", async ({ page }) => {
   await expect(page.locator(".boot-title")).toContainText("AIWCU");
 });
 
-test("Focus Agent control selects the Manager inspector", async ({ page }) => {
+test("Manager Chat control selects the Manager inspector", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "⌖ Focus Agent" }).click();
+  await page.getByRole("button", { name: "Manager Chat", exact: true }).click();
   await expect(page.locator(".inspector h2")).toHaveText("Manager");
   await expect(page.locator(".inspector")).toContainText("Universe Operations Captain");
+  await expect(page.getByRole("textbox", { name: "Message Manager" })).toBeVisible();
 });
 
 test("Manager chat accepts a status query and responds", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Manager Chat", exact: true }).click();
   const input = page.getByRole("textbox", { name: "Message Manager" });
   await expect(input).toBeVisible();
   await input.fill("status");
